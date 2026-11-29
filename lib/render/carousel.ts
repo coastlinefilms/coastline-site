@@ -40,22 +40,22 @@ function init(g){
   var t=g.querySelector('.cf-carousel');if(!t)return;
   var s=[].slice.call(t.querySelectorAll('img'));if(!s.length)return;
   var prev=g.querySelector('.cf-gallery__btn--prev'),next=g.querySelector('.cf-gallery__btn--next'),count=g.querySelector('.cf-gallery__count');
-  var cur=0,lock=0,tm=0;
+  var cur=0,lock=0,tm=0,target=null;
   function max(){return t.scrollWidth-t.clientWidth}
   function pos(i){return Math.min(max(),s[i].offsetLeft-s[0].offsetLeft)}
   function near(){var x=t.scrollLeft;if(x>=max()-4)return s.length-1;var b=0,d=1e9;s.forEach(function(el,i){var o=Math.abs(pos(i)-x);if(o<d){d=o;b=i}});return b}
   function paint(){if(count)count.textContent=(cur+1)+' / '+s.length;if(prev)prev.disabled=cur<=0;if(next)next.disabled=cur>=s.length-1||t.scrollLeft>=max()-4&&cur>=near()}
-  function go(i){cur=Math.max(0,Math.min(s.length-1,i));lock=Date.now()+700;paint();t.scrollTo({left:pos(cur),behavior:'smooth'})}
+  function go(i){cur=Math.max(0,Math.min(s.length-1,i));target=pos(cur);lock=Date.now()+2500;paint();t.scrollTo({left:target,behavior:'smooth'})}
   if(prev)prev.addEventListener('click',function(){go(cur-1)});
   if(next)next.addEventListener('click',function(){go(cur+1)});
   t.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
-  function settle(){if(Date.now()<lock)return;cur=near();paint()}
+  function settle(){if(target!==null){if(Math.abs(t.scrollLeft-target)>4&&Date.now()<lock)return;target=null}cur=near();paint()}
   t.addEventListener('scroll',function(){clearTimeout(tm);tm=setTimeout(settle,120)},{passive:true});
   window.addEventListener('resize',function(){t.scrollLeft=pos(cur);paint()});
   var down=false,sx=0,sl=0,moved=false;
   t.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button!==0)return;down=true;moved=false;sx=e.clientX;sl=t.scrollLeft;t.classList.add('is-dragging');t.setPointerCapture(e.pointerId)});
   t.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx;if(Math.abs(dx)>3)moved=true;t.scrollLeft=sl-dx});
-  function end(){if(!down)return;down=false;t.classList.remove('is-dragging');if(moved){lock=0;go(near())}}
+  function end(){if(!down)return;down=false;t.classList.remove('is-dragging');if(moved){target=null;go(near())}}
   t.addEventListener('pointerup',end);t.addEventListener('pointercancel',end);
   t.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation()}},true);
   paint();
