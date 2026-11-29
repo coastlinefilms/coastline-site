@@ -1,4 +1,4 @@
-import { load } from 'cheerio'
+import { load, type CheerioAPI } from 'cheerio'
 import templates from '@/content/templates.json'
 import type { Post } from '@/lib/types'
 import { SITE, bindImg, bindText, formatDate, setHead } from './util'
@@ -43,6 +43,38 @@ function blogPostingJson(p: Post, canonical: string, image: string) {
   "isPartOf": {"@id": "${SITE}/#website"}
 }
 `
+}
+
+/**
+ * FAQPage JSON-LD from a post's "Frequently asked questions" section
+ * (an <h2> followed by <h3> questions, each answered by the paragraphs under it).
+ * Helps search engines and AI assistants pick up the answers.
+ */
+function addFaqSchema($: CheerioAPI) {
+  const h2 = $('.post-body-inner .post-rich-text h2')
+    .filter((_, el) => /^(frequently asked questions|faqs?)\b/i.test($(el).text().trim()))
+    .first()
+  if (!h2.length) return
+  const qa: { q: string; a: string }[] = []
+  let node = h2.next()
+  let cur: { q: string; a: string } | null = null
+  while (node.length && !node.is('h2')) {
+    if (node.is('h3')) {
+      cur = { q: node.text().trim(), a: '' }
+      qa.push(cur)
+    } else if (cur && node.is('p, ul, ol')) {
+      cur.a = (cur.a ? cur.a + ' ' : '') + node.text().replace(/\s+/g, ' ').trim()
+    }
+    node = node.next()
+  }
+  const items = qa.filter((x) => x.q && x.a)
+  if (!items.length) return
+  const json = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
+  }
+  $('head').append(`<script type="application/ld+json">${JSON.stringify(json).replace(/</g, '\\u003c')}</script>`)
 }
 
 /** Blog Posts Template (/blog/:slug). */
@@ -102,6 +134,7 @@ export function renderPost(p: Post): string {
   })
 
   applyCarousels($)
+  addFaqSchema($)
 
   return $.html()
 }
