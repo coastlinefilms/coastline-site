@@ -77,6 +77,31 @@ function addFaqSchema($: CheerioAPI) {
   $('head').append(`<script type="application/ld+json">${JSON.stringify(json).replace(/</g, '\\u003c')}</script>`)
 }
 
+const FIGURE_CSS = `
+.post-rich-text figure{margin-left:auto !important;margin-right:auto !important}
+.post-rich-text figure img{width:100% !important;height:auto !important;max-width:100% !important;margin:0 !important;display:block !important}
+.post-rich-text figure figcaption{font-family:'Inter',sans-serif !important;font-size:12px !important;font-style:italic !important;color:rgba(228,221,203,.55) !important;text-align:left !important;margin:14px 0 0 !important;padding:0 !important;letter-spacing:.02em !important;line-height:1.5 !important}
+`
+
+/**
+ * Photos placed in a post body as <figure><img width height><figcaption>.
+ * Captions get the same small italic style as the template's section captions,
+ * and portrait photos are capped to 82% of the screen height (width worked out
+ * from the img's width/height attributes, so the box is sized before it loads).
+ */
+function styleFigures($: CheerioAPI) {
+  const figs = $('.post-body-inner .post-rich-text figure')
+  if (!figs.length) return
+  figs.each((_, el) => {
+    const fig = $(el)
+    fig.removeAttr('style')
+    const img = fig.find('img').first()
+    const w = Number(img.attr('width')), h = Number(img.attr('height'))
+    if (w > 0 && h > w) fig.attr('style', `max-width:min(100%, calc(82vh * ${(w / h).toFixed(4)})) !important`)
+  })
+  $('head').append(`<style id="cf-figure-css">${FIGURE_CSS}</style>`)
+}
+
 /** Blog Posts Template (/blog/:slug). */
 export function renderPost(p: Post): string {
   const $ = load((templates as { blog: string }).blog)
@@ -134,6 +159,7 @@ export function renderPost(p: Post): string {
   })
 
   applyCarousels($)
+  styleFigures($)
   addFaqSchema($)
 
   return $.html()
