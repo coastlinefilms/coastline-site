@@ -6,7 +6,8 @@ export const runtime = 'nodejs'
  * Contact quiz lead capture (Nov 2026). The quiz posts here as soon as someone gives a name and email,
  * and again with every answer when they reach the calendar, so a drop-off before booking is not lost.
  * Stored through the site_capture_lead() database function (validates and size-limits the data).
- * If LEAD_WEBHOOK_URL is set (e.g. a LeadConnector inbound webhook), the lead is forwarded there too.
+ * Coastline App picks these up every few minutes and makes each one a contact (tag website-quiz).
+ * If LEAD_WEBHOOK_URL is set, the lead is also forwarded there.
  */
 const ALLOWED_HOST = /(^|\.)coastlinefilms\.ca$|\.vercel\.app$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   publishing: {
     redirects: [
       { from: '/muskoka', to: '/muskoka-toronto-videographer', code: 301 },
-      { from: '/book', to: 'https://api.leadconnectorhq.com/widget/bookings/coastline-strategy-call', code: 302 },
+      { from: '/book', to: 'https://app.coastlinefilms.ca/b/coastline-strategy-call', code: 302 },
       { from: '/works/*', to: '/work', code: 301 },
       { from: '/blog/post-slug', to: '/blog', code: 301 },
     ],

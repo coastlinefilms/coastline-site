@@ -9,13 +9,16 @@ export const dynamic = 'force-dynamic'
 // stale-if-error: if a render fails (e.g. a database hiccup), the CDN keeps serving the last good copy
 const CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400, stale-if-error=604800'
 
-export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ path?: string[] }> }) {
   const { path } = await ctx.params
   const pathname = '/' + (path ?? []).join('/')
   try {
     const { status, html, location } = await renderPath(pathname)
     if (location) {
-      return new Response(null, { status, headers: { location, 'cache-control': CACHE, 'vercel-cache-tag': SITE_CACHE_TAG } })
+      // Keep ad and campaign tags (utm_*, fbclid...) when a short link like /book goes to a booking page
+      const search = new URL(req.url).search
+      const to = search && !location.includes('?') ? location + search : location
+      return new Response(null, { status, headers: { location: to, 'cache-control': CACHE, 'vercel-cache-tag': SITE_CACHE_TAG } })
     }
     return new Response(html, {
       status,
