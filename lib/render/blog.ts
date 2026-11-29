@@ -2,6 +2,7 @@ import { load } from 'cheerio'
 import templates from '@/content/templates.json'
 import type { Post } from '@/lib/types'
 import { SITE, bindImg, bindText, formatDate, setHead } from './util'
+import { applyCarousels } from './carousel'
 
 const LOGO =
   'https://cdn.prod.website-files.com/69ecc5fb6fc18880aa9fc6c6/69fe6c7428307ab091c9a49f_Coastline%20Films%20copy.png'
@@ -99,6 +100,8 @@ export function renderPost(p: Post): string {
     bindImg($(fig).find('img').first(), s.img, { alt: s.img?.alt || s.alt || '' })
     bindText($(fig).find('.post-section-caption').first(), s.caption)
   })
+
+  applyCarousels($)
 
   return $.html()
 }
