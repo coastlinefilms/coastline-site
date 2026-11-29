@@ -34,7 +34,7 @@ function validate<K extends SettingsKey>(key: K, v: SiteSettings[K]): string | n
   }
   if (key === 'forms') {
     const u = (v as SiteSettings['forms']).bookingUrl.trim()
-    if (!/^https:\/\/[^\s]+\/[A-Za-z0-9_-]+\/?$/.test(u)) return 'Paste the full GoHighLevel calendar link, e.g. https://api.leadconnectorhq.com/widget/booking/…'
+    if (!/^https:\/\/app\.coastlinefilms\.ca\/b\/[a-z0-9-]+\/?$/.test(u)) return 'Paste the App calendar link, e.g. https://app.coastlinefilms.ca/b/coastline-discovery (Calendars, then Share).'
   }
   if (key === 'integrations') {
     const i = v as SiteSettings['integrations']

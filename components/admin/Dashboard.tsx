@@ -352,8 +352,8 @@ function Forms({ s, n }: { s: SiteSettings; n: Notify }) {
   const g = useGroup('forms', s.forms, ['bookingUrl'], n)
   return (
     <>
-      <Card title="Discovery call form" desc="The questions on /contact pass the answers straight into this GoHighLevel calendar." group={g}>
-        <Row label="Booking calendar link" htmlFor="db-cal" help="From GoHighLevel: Calendars, then Share, then the permanent link. A lead is created when someone books a time.">
+      <Card title="Discovery call form" desc="The questions on /contact pass the answers straight into this App calendar." group={g}>
+        <Row label="Booking calendar link" htmlFor="db-cal" help="From App (app.coastlinefilms.ca): Calendars, open the calendar, then Share. The quiz answers are saved on the booking and the contact is created in App.">
           <input id="db-cal" className="wf-input" value={g.v.bookingUrl} onChange={(e) => g.set({ bookingUrl: e.target.value })} />
           <div className="db-inline db-mt">
             <a className="wf-btn" href={g.v.bookingUrl} target="_blank" rel="noopener">Open calendar <IconExternal size={12} /></a>
@@ -362,7 +362,7 @@ function Forms({ s, n }: { s: SiteSettings; n: Notify }) {
         </Row>
       </Card>
       <Card title="Submissions">
-        <p className="db-note">Bookings and contact details land in GoHighLevel, not here. The short link <code>/book</code> goes to the strategy call calendar and can be changed under Publishing, 301 redirects.</p>
+        <p className="db-note">Bookings and contact details land in App, not here. The short link <code>/book</code> goes to the strategy call calendar and can be changed under Publishing, 301 redirects.</p>
       </Card>
     </>
   )
@@ -463,7 +463,7 @@ function Integrations({ s, n }: { s: SiteSettings; n: Notify }) {
   const services = [
     ['Supabase', 'CMS content, settings, sign-in and first-party analytics'],
     ['Vercel', 'Hosting, image and video storage (Blob)'],
-    ['GoHighLevel', 'Discovery call calendar and leads'],
+    ['Coastline App', 'Discovery call calendar and leads'],
     ['Vimeo', 'Project films'],
   ]
   return (

@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       { from: '/blog/post-slug', to: '/blog', code: 301 },
     ],
   },
-  forms: { bookingUrl: 'https://api.leadconnectorhq.com/widget/booking/D6upH9exSUPVa6UOgtz7' },
+  forms: { bookingUrl: 'https://app.coastlinefilms.ca/b/coastline-discovery' },
   integrations: { ga4: 'G-REZQBCVZTP', metaPixel: '', facebookVerification: 'cegvhqe399osdj8ckgr86figa0wvt2' },
   code: { head: '', footer: '' },
 }
@@ -139,9 +139,9 @@ export function applySettings(html: string, s: SiteSettings): string {
   html = html.replace(/<meta name="facebook-domain-verification"[^>]*>/g, '')
   if (i.facebookVerification.trim()) head += `<meta name="facebook-domain-verification" content="${attr(i.facebookVerification.trim())}">`
 
-  // Forms: the /contact form opens this GoHighLevel calendar
-  const cal = s.forms.bookingUrl.trim().replace(/[?#].*$/, '').split('/').filter(Boolean).pop()
-  if (cal && /^[A-Za-z0-9_-]+$/.test(cal)) html = html.replace(/var CAL='[^']*'/, `var CAL='${cal}'`)
+  // Forms: the /contact quiz opens this App calendar (app.coastlinefilms.ca); the link's last part is the calendar slug
+  const m = s.forms.bookingUrl.trim().match(/^https:\/\/app\.coastlinefilms\.ca\/b\/([a-z0-9-]+)\/?(?:[?#].*)?$/)
+  if (m) html = html.replace(/var CAL='[^']*'/, `var CAL='${m[1]}'`)
 
   head += s.code.head
   html = beforeClose(html, '</head>', head)
