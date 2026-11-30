@@ -8,7 +8,8 @@ import type { Img } from '@/lib/types'
  * Every photo in a post body, plus the two CMS section images, becomes
  *   <figure class="cf-mfig cf-mfig--portrait|landscape|auto cf-mfig--right|left">
  * Desktop/tablet: photos float beside the text, alternating right and left, so
- * no photo ever fills the screen. Phone: portraits sit at ~56% width on
+ * no photo ever fills the screen. Each photo clears the one before it (clear:both),
+ * so two photos never sit side by side with text squeezed into the gap between them. Phone: portraits sit at ~56% width on
  * alternating sides with the caption beside them; landscapes run edge to edge.
  *
  * Orientation comes from the img's width/height attributes (or the section
@@ -22,9 +23,9 @@ const SKIP = '.cf-carousel, .cf-gallery, .cf-book, .cf-yt, .cf-rv, .tl-ad, .pl-c
 
 const CSS = `
 .post-body-inner .post-rich-text{display:flow-root}
-.post-rich-text figure.cf-mfig{display:block !important;margin:6px 0 22px 32px !important;padding:0 !important;float:right;clear:right;width:40% !important;max-width:40% !important}
+.post-rich-text figure.cf-mfig{display:block !important;margin:6px 0 22px 32px !important;padding:0 !important;float:right;clear:both;width:40% !important;max-width:40% !important}
 .post-rich-text figure.cf-mfig--landscape,.post-rich-text figure.cf-mfig--auto{width:48% !important;max-width:48% !important}
-.post-rich-text figure.cf-mfig--left{float:left;clear:left;margin:6px 32px 22px 0 !important}
+.post-rich-text figure.cf-mfig--left{float:left;clear:both;margin:6px 32px 22px 0 !important}
 .post-rich-text figure.cf-mfig img{display:block !important;width:100% !important;height:auto !important;max-width:100% !important;max-height:none !important;margin:0 !important;border-radius:3px;background:#0a0f0e}
 .post-rich-text figure.cf-mfig figcaption{font-family:'Inter',sans-serif !important;font-size:12px !important;font-style:italic !important;line-height:1.5 !important;letter-spacing:.02em !important;color:rgba(228,221,203,.6) !important;text-align:left !important;margin:12px 0 0 !important;padding:0 !important}
 .post-rich-text h2,.post-rich-text .cf-gallery,.post-rich-text .cf-book,.post-rich-text .cf-yt,.post-rich-text .cf-rv,.post-rich-text .tl-ad,.post-rich-text .pl-card,.post-rich-text .pl-shelf{clear:both}
