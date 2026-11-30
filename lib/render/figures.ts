@@ -26,6 +26,7 @@ const SKIP = '.cf-carousel, .cf-gallery, .cf-book, .cf-yt, .cf-rv, .tl-ad, .pl-c
 
 const CSS = `
 .post-body-inner .post-rich-text{display:flow-root;container-type:inline-size}
+.post-rich-text .cf-mfig-clear{clear:both;height:0;margin:0;padding:0}
 .post-rich-text figure.cf-mfig{float:none;clear:both;display:flex !important;align-items:flex-end;gap:14px;width:auto !important;max-width:none !important;margin:8px 0 28px !important;padding:0 !important}
 .post-rich-text figure.cf-mfig img{display:block !important;width:100% !important;height:auto !important;max-width:100% !important;max-height:none !important;margin:0 !important;border-radius:3px;background:#0a0f0e}
 .post-rich-text figure.cf-mfig figcaption{font-family:'Inter',sans-serif !important;font-size:12px !important;font-style:italic !important;line-height:1.5 !important;letter-spacing:.02em !important;color:rgba(228,221,203,.6) !important;text-align:left !important;margin:0 !important;padding:0 !important}
@@ -124,6 +125,10 @@ export function applyMarginPhotos($: CheerioAPI, sections: Section[]) {
   figs.each((_, el) => liftBelowHeading($, $(el as Element)))
   $('.post-body-inner > .post-rich-text figure.cf-mfig').each((i, el) => {
     $(el).addClass(i % 2 === 0 ? 'cf-mfig--right' : 'cf-mfig--left')
+    // Hard stop before every photo. Text after a photo can otherwise flow up beside the
+    // previous one, and a line that straddles the end of one photo and the start of the
+    // next gets squeezed into the gap between them (a stranded word mid-screen).
+    $(el).before('<div class="cf-mfig-clear" aria-hidden="true"></div>')
   })
   if (!figs.length) return
 
