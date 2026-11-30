@@ -13,15 +13,21 @@ const LOGO =
  * already declares (#jacob-degrace), so assistants tie the writing to a real person
  * (Nov 2026 AI visibility audit). Anything else stays the Organization.
  */
-function authorJson(author: string | null): string {
-  const name = (author ?? '').trim()
+function personJson(name: string): string {
   if (/^jacob degrace$/i.test(name)) {
     return `{"@type": "Person", "@id": "${SITE}/#jacob-degrace", "name": "Jacob DeGrace", "url": "${SITE}/about"}`
   }
-  if (name && !/^coastline films$/i.test(name)) {
-    return `{"@type": "Person", "name": ${JSON.stringify(name).replace(/</g, '\\u003c')}}`
+  return `{"@type": "Person", "name": ${JSON.stringify(name).replace(/</g, '\\u003c')}}`
+}
+
+function authorJson(author: string | null): string {
+  const name = (author ?? '').trim()
+  if (!name || /^coastline films$/i.test(name)) {
+    return `{"@type": "Organization", "@id": "${SITE}/#organization", "name": "Coastline Films", "url": "${SITE}"}`
   }
-  return `{"@type": "Organization", "@id": "${SITE}/#organization", "name": "Coastline Films", "url": "${SITE}"}`
+  // Co-written posts: "Brodie DeGrace + Jacob DeGrace" (also "&" or "and") become one Person each
+  const names = name.split(/\s+(?:\+|&|and)\s+/i).map((n) => n.trim()).filter(Boolean)
+  return names.length > 1 ? `[${names.map(personJson).join(', ')}]` : personJson(names[0])
 }
 
 function blogPostingJson(p: Post, canonical: string, image: string) {
