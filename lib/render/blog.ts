@@ -3,6 +3,7 @@ import templates from '@/content/templates.json'
 import type { Post } from '@/lib/types'
 import { SITE, bindImg, bindText, formatDate, setHead } from './util'
 import { applyCarousels } from './carousel'
+import { applyMarginPhotos } from './figures'
 
 const LOGO =
   'https://cdn.prod.website-files.com/69ecc5fb6fc18880aa9fc6c6/69fe6c7428307ab091c9a49f_Coastline%20Films%20copy.png'
@@ -77,31 +78,6 @@ function addFaqSchema($: CheerioAPI) {
   $('head').append(`<script type="application/ld+json">${JSON.stringify(json).replace(/</g, '\\u003c')}</script>`)
 }
 
-const FIGURE_CSS = `
-.post-rich-text figure{margin-left:auto !important;margin-right:auto !important}
-.post-rich-text figure img{width:100% !important;height:auto !important;max-width:100% !important;margin:0 !important;display:block !important}
-.post-rich-text figure figcaption{font-family:'Inter',sans-serif !important;font-size:12px !important;font-style:italic !important;color:rgba(228,221,203,.55) !important;text-align:left !important;margin:14px 0 0 !important;padding:0 !important;letter-spacing:.02em !important;line-height:1.5 !important}
-`
-
-/**
- * Photos placed in a post body as <figure><img width height><figcaption>.
- * Captions get the same small italic style as the template's section captions,
- * and portrait photos are capped to 82% of the screen height (width worked out
- * from the img's width/height attributes, so the box is sized before it loads).
- */
-function styleFigures($: CheerioAPI) {
-  const figs = $('.post-body-inner .post-rich-text figure')
-  if (!figs.length) return
-  figs.each((_, el) => {
-    const fig = $(el)
-    fig.removeAttr('style')
-    const img = fig.find('img').first()
-    const w = Number(img.attr('width')), h = Number(img.attr('height'))
-    if (w > 0 && h > w) fig.attr('style', `max-width:min(100%, calc(82vh * ${(w / h).toFixed(4)})) !important`)
-  })
-  $('head').append(`<style id="cf-figure-css">${FIGURE_CSS}</style>`)
-}
-
 /** Blog Posts Template (/blog/:slug). */
 export function renderPost(p: Post): string {
   const $ = load((templates as { blog: string }).blog)
@@ -141,25 +117,13 @@ export function renderPost(p: Post): string {
   $('.post-body-inner > .post-rich-text.w-richtext').each((i, el) => {
     $(el).html(parts[i] ?? '')
   })
-  const figs = $('.post-body-inner > .post-section-figure').toArray()
-  const sections = [
-    { img: p.section_image_1, caption: p.section_image_1_caption, alt: p.target_keyword },
-    { img: p.section_image_2, caption: p.section_image_2_caption, alt: p.name },
-  ]
-  figs.forEach((fig, i) => {
-    const s = sections[i]
-    if (!s) return
-    // No image: drop the whole figure instead of leaving an empty <img src="">
-    if (!s.img?.url) {
-      $(fig).remove()
-      return
-    }
-    bindImg($(fig).find('img').first(), s.img, { alt: s.img?.alt || s.alt || '' })
-    bindText($(fig).find('.post-section-caption').first(), s.caption)
-  })
+  // Section images and every body photo use the margin-photo layout
+  applyMarginPhotos($, [
+    { img: p.section_image_1, caption: p.section_image_1_caption },
+    { img: p.section_image_2, caption: p.section_image_2_caption },
+  ])
 
   applyCarousels($)
-  styleFigures($)
   addFaqSchema($)
 
   return $.html()

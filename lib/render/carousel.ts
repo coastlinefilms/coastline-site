@@ -12,7 +12,7 @@ import type { CheerioAPI } from 'cheerio'
  */
 
 const CSS = `
-.post-rich-text .cf-gallery{position:relative;margin:2.6em 0 !important}
+.post-rich-text .cf-gallery{position:relative;clear:both;margin:2.6em 0 !important}
 .post-rich-text .cf-gallery__viewport{position:relative;container-type:inline-size}
 .post-rich-text .cf-carousel{display:flex !important;align-items:center;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;outline:none;cursor:grab;margin:0 !important;padding:0 !important}
 .post-rich-text .cf-carousel::-webkit-scrollbar{display:none}
@@ -25,29 +25,37 @@ const CSS = `
 .post-rich-text .cf-gallery__btn--prev{left:12px}
 .post-rich-text .cf-gallery__btn--next{right:12px}
 .post-rich-text .cf-gallery__btn svg{width:18px;height:18px;display:block}
-.post-rich-text .cf-gallery__foot{display:flex;justify-content:space-between;gap:16px;margin-top:14px;font-family:'Inter',sans-serif;font-size:12px;line-height:1.5;letter-spacing:.02em;color:rgba(228,221,203,.55)}
+.post-rich-text .cf-gallery__foot{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;font-family:'Inter',sans-serif;font-size:12px;line-height:1.5;letter-spacing:.02em;color:rgba(228,221,203,.6)}
 .post-rich-text .cf-gallery__cap{font-style:italic}
-.post-rich-text .cf-gallery__count{font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+.post-rich-text .cf-gallery__dots{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.post-rich-text .cf-gallery__dot{position:relative;width:8px;height:8px;padding:0;border:0;border-radius:999px;background:rgba(228,221,203,.3);cursor:pointer;transition:width .4s cubic-bezier(.22,.61,.36,1),background-color .4s ease}
+.post-rich-text .cf-gallery__dot::after{content:"";position:absolute;left:-6px;right:-6px;top:-18px;bottom:-18px}
+.post-rich-text .cf-gallery__dot.is-on{width:28px;background:#E4DDCB}
+.post-rich-text .cf-gallery__dot:focus-visible{outline:2px solid #E4DDCB;outline-offset:3px}
+.post-rich-text .cf-gallery__live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (hover:none){.post-rich-text .cf-gallery__btn{display:none}}
 @media (max-width:767px){
+  .post-rich-text .cf-gallery__foot{flex-direction:column;align-items:center;gap:12px}
+  .post-rich-text .cf-gallery__cap{align-self:flex-start}
   .post-rich-text .cf-carousel img{height:auto !important;width:auto !important;max-width:84vw !important;max-height:62vh;scroll-snap-align:center}
 }
-@media (prefers-reduced-motion:reduce){.post-rich-text .cf-carousel{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.post-rich-text .cf-carousel{scroll-behavior:auto}.post-rich-text .cf-gallery__dot{transition:none}}
 `
 
 const JS = `(function(){
 function init(g){
   var t=g.querySelector('.cf-carousel');if(!t)return;
   var s=[].slice.call(t.querySelectorAll('img'));if(!s.length)return;
-  var prev=g.querySelector('.cf-gallery__btn--prev'),next=g.querySelector('.cf-gallery__btn--next'),count=g.querySelector('.cf-gallery__count');
+  var prev=g.querySelector('.cf-gallery__btn--prev'),next=g.querySelector('.cf-gallery__btn--next'),count=g.querySelector('.cf-gallery__live'),dots=[].slice.call(g.querySelectorAll('.cf-gallery__dot'));
   var cur=0,lock=0,tm=0,target=null;
   function max(){return t.scrollWidth-t.clientWidth}
   function pos(i){return Math.min(max(),s[i].offsetLeft-s[0].offsetLeft)}
   function near(){var x=t.scrollLeft;if(x>=max()-4)return s.length-1;var b=0,d=1e9;s.forEach(function(el,i){var o=Math.abs(pos(i)-x);if(o<d){d=o;b=i}});return b}
-  function paint(){if(count)count.textContent=(cur+1)+' / '+s.length;if(prev)prev.disabled=cur<=0;if(next)next.disabled=cur>=s.length-1||t.scrollLeft>=max()-4&&cur>=near()}
+  function paint(){if(count)count.textContent='Photo '+(cur+1)+' of '+s.length;dots.forEach(function(d,k){var on=k===cur;d.classList.toggle('is-on',on);if(on)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')});if(prev)prev.disabled=cur<=0;if(next)next.disabled=cur>=s.length-1||t.scrollLeft>=max()-4&&cur>=near()}
   function go(i){cur=Math.max(0,Math.min(s.length-1,i));target=pos(cur);lock=Date.now()+2500;paint();t.scrollTo({left:target,behavior:'smooth'})}
   if(prev)prev.addEventListener('click',function(){go(cur-1)});
   if(next)next.addEventListener('click',function(){go(cur+1)});
+  dots.forEach(function(d,k){d.addEventListener('click',function(){go(k)})});
   t.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
   function settle(){if(target!==null){if(Math.abs(t.scrollLeft-target)>4&&Date.now()<lock)return;target=null}cur=near();paint()}
   t.addEventListener('scroll',function(){clearTimeout(tm);tm=setTimeout(settle,120)},{passive:true});
@@ -95,8 +103,11 @@ export function applyCarousels($: CheerioAPI) {
       `<button type="button" class="cf-gallery__btn cf-gallery__btn--prev" aria-label="Previous photo" disabled>${CHEVRON('M15 18l-6-6 6-6')}</button>` +
         `<button type="button" class="cf-gallery__btn cf-gallery__btn--next" aria-label="Next photo">${CHEVRON('M9 18l6-6-6-6')}</button>`,
     )
+    const dots = Array.from({ length: n }, (__, k) =>
+      `<button type="button" class="cf-gallery__dot${k === 0 ? ' is-on' : ''}" aria-label="Show photo ${k + 1} of ${n}"${k === 0 ? ' aria-current="true"' : ''}></button>`,
+    ).join('')
     gallery.append(
-      `<div class="cf-gallery__foot">${caption ? `<span class="cf-gallery__cap">${esc(caption)}</span>` : ''}<span class="cf-gallery__count" aria-live="polite">1 / ${n}</span></div>`,
+      `<div class="cf-gallery__foot"><div class="cf-gallery__dots">${dots}</div>${caption ? `<span class="cf-gallery__cap">${esc(caption)}</span>` : ''}<span class="cf-gallery__live" aria-live="polite">Photo 1 of ${n}</span></div>`,
     )
   })
 
