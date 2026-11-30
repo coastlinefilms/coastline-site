@@ -37,7 +37,8 @@ const CSS = `
 @media (max-width:767px){
   .post-rich-text .cf-gallery__foot{flex-direction:column;align-items:center;gap:12px}
   .post-rich-text .cf-gallery__cap{align-self:flex-start}
-  .post-rich-text .cf-carousel img{height:auto !important;width:auto !important;max-width:84vw !important;max-height:62vh;scroll-snap-align:center}
+  .post-rich-text .cf-carousel{align-items:flex-start;transition:height .35s cubic-bezier(.22,.61,.36,1)}
+  .post-rich-text .cf-carousel img{width:84vw !important;height:auto !important;max-width:none !important;max-height:62vh;object-fit:cover;scroll-snap-align:center}
 }
 @media (prefers-reduced-motion:reduce){.post-rich-text .cf-carousel{scroll-behavior:auto}.post-rich-text .cf-gallery__dot{transition:none}}
 `
@@ -51,7 +52,9 @@ function init(g){
   function max(){return t.scrollWidth-t.clientWidth}
   function pos(i){return Math.min(max(),s[i].offsetLeft-s[0].offsetLeft)}
   function near(){var x=t.scrollLeft;if(x>=max()-4)return s.length-1;var b=0,d=1e9;s.forEach(function(el,i){var o=Math.abs(pos(i)-x);if(o<d){d=o;b=i}});return b}
-  function paint(){if(count)count.textContent='Photo '+(cur+1)+' of '+s.length;dots.forEach(function(d,k){var on=k===cur;d.classList.toggle('is-on',on);if(on)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')});if(prev)prev.disabled=cur<=0;if(next)next.disabled=cur>=s.length-1||t.scrollLeft>=max()-4&&cur>=near()}
+  var mq=window.matchMedia('(max-width:767px)');
+  function fit(){if(!mq.matches){t.style.height='';return}var h=s[cur].getBoundingClientRect().height;if(h>40)t.style.height=Math.round(h)+'px'}
+  function paint(){fit();if(count)count.textContent='Photo '+(cur+1)+' of '+s.length;dots.forEach(function(d,k){var on=k===cur;d.classList.toggle('is-on',on);if(on)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')});if(prev)prev.disabled=cur<=0;if(next)next.disabled=cur>=s.length-1||t.scrollLeft>=max()-4&&cur>=near()}
   function go(i){cur=Math.max(0,Math.min(s.length-1,i));target=pos(cur);lock=Date.now()+2500;paint();t.scrollTo({left:target,behavior:'smooth'})}
   if(prev)prev.addEventListener('click',function(){go(cur-1)});
   if(next)next.addEventListener('click',function(){go(cur+1)});
@@ -60,6 +63,7 @@ function init(g){
   function settle(){if(target!==null){if(Math.abs(t.scrollLeft-target)>4&&Date.now()<lock)return;target=null}cur=near();paint()}
   t.addEventListener('scroll',function(){clearTimeout(tm);tm=setTimeout(settle,120)},{passive:true});
   window.addEventListener('resize',function(){t.scrollLeft=pos(cur);paint()});
+  s.forEach(function(el){if(!el.complete)el.addEventListener('load',fit)});
   var down=false,sx=0,sl=0,moved=false;
   t.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button!==0)return;down=true;moved=false;sx=e.clientX;sl=t.scrollLeft;t.classList.add('is-dragging');t.setPointerCapture(e.pointerId)});
   t.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx;if(Math.abs(dx)>3)moved=true;t.scrollLeft=sl-dx});
