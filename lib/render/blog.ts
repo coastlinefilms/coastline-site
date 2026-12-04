@@ -4,6 +4,7 @@ import type { Post } from '@/lib/types'
 import { SITE, bindImg, bindText, formatDate, setHead } from './util'
 import { applyCarousels } from './carousel'
 import { applyMarginPhotos } from './figures'
+import { applyCalcCta } from './calc-cta'
 
 const LOGO =
   'https://cdn.prod.website-files.com/69ecc5fb6fc18880aa9fc6c6/69fe6c7428307ab091c9a49f_Coastline%20Films%20copy.png'
@@ -130,6 +131,7 @@ export function renderPost(p: Post): string {
   ])
 
   applyCarousels($)
+  applyCalcCta($, p.slug)
   addFaqSchema($)
 
   return $.html()
