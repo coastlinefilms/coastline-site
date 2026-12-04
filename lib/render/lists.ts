@@ -1,5 +1,5 @@
 import templates from '@/content/templates.json'
-import type { Post, Project } from '@/lib/types'
+import { isForecast, type Post, type Project } from '@/lib/types'
 import { renderCoverflow } from './coverflow'
 import { reelFilters, reelGrid, reelSchema, reelStrip } from './reel'
 
@@ -58,11 +58,13 @@ export function homeFeatured(projects: Project[]) {
     .sort((a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || a.created_at.localeCompare(b.created_at))
 }
 
-/** Journal order: newest publish date first. */
+/** Journal order: newest publish date first, with The Forecast series always after everything else. */
 export function sortPosts(posts: Post[]) {
   return [...posts].sort(
     (a, b) =>
-      (b.publish_date ?? '').localeCompare(a.publish_date ?? '') || b.created_at.localeCompare(a.created_at),
+      Number(isForecast(a)) - Number(isForecast(b)) ||
+      (b.publish_date ?? '').localeCompare(a.publish_date ?? '') ||
+      b.created_at.localeCompare(a.created_at),
   )
 }
 
@@ -82,7 +84,8 @@ export function fillLists(html: string, data: { projects: Project[]; posts: Post
           })
           .join('')
       case 'journalFeatured': {
-        const sorted = sortPosts(data.posts)
+        // The Forecast is never the featured post, even if someone ticks the box
+        const sorted = sortPosts(data.posts).filter((p) => !isForecast(p))
         const f = sorted.find((p) => p.journal_featured) ?? sorted[0]
         return f ? postItem(tpl.journalFeatured, f) : ''
       }

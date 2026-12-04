@@ -1,4 +1,4 @@
-import type { Post } from '@/lib/types'
+import { isForecast, type Post } from '@/lib/types'
 import { formatDate } from './util'
 
 /**
@@ -24,8 +24,8 @@ const minutes = (p: Post) => (p.reading_time_minutes ? `${p.reading_time_minutes
 
 /** Strip: the featured post first, then the newest stories that aren't buyer guides, six frames at most. */
 export function reelStrip(sorted: Post[]) {
-  const featured = sorted.find((p) => p.journal_featured)
-  const stories = sorted.filter((p) => p !== featured && slugify(p.category) !== 'buyer-guide')
+  const featured = sorted.find((p) => p.journal_featured && !isForecast(p))
+  const stories = sorted.filter((p) => p !== featured && slugify(p.category) !== 'buyer-guide' && !isForecast(p))
   const pick = [...(featured ? [featured] : []), ...stories].slice(0, 6)
   return pick
     .map(
