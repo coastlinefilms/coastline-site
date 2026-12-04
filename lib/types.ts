@@ -68,5 +68,14 @@ export type Post = {
   webflow_id: string | null
 }
 
-export const BLOG_CATEGORIES = ['Project Breakdown', 'Buyer Guide', 'Behind the Scenes'] as const
+/**
+ * The Forecast: the monthly "what's on in BC" series. Posts in this category always sit at the
+ * bottom of Field Notes, are never the featured post or a strip frame, and never appear in
+ * "You may also like" on other posts (Dec 2026).
+ */
+export const FORECAST_CATEGORY = 'The Forecast'
+export const isForecast = (p: { category: string | null }) =>
+  (p.category ?? '').trim().toLowerCase() === FORECAST_CATEGORY.toLowerCase()
+
+export const BLOG_CATEGORIES = ['Project Breakdown', 'Buyer Guide', 'Behind the Scenes', FORECAST_CATEGORY] as const
 export const PROJECT_TYPES = ['Commercial', 'Social Campaign', 'Brand Documentary', 'Tourism & Hospitality'] as const
