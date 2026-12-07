@@ -40,6 +40,7 @@ Free 15-minute discovery call: ${SITE}/contact
 - Video production: ${SITE}/video-production
 - Squamish and Sea to Sky video production: ${SITE}/squamish-videographer
 - Muskoka and Toronto video production: ${SITE}/muskoka-toronto-videographer
+- Northern BC video production: ${SITE}/northern-bc-video-production
 - Video production cost calculator: ${SITE}/video-production-cost-calculator
 - Video production cost in Vancouver (2026): ${SITE}/blog/video-production-cost-vancouver
 - Video production cost in Ontario (2026): ${SITE}/blog/video-production-cost-ontario

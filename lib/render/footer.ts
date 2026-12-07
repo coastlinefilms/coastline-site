@@ -14,7 +14,7 @@ const LOGO = '/brand/coastline-films-wordmark.svg'
 const GROUPS: [string, [string, string][]][] = [
   ['Explore', [['Work', '/work'], ['About', '/about'], ['Field Notes', '/blog'], ['Contact', '/contact']]],
   ['Services', [['Video Production', '/video-production'], ['Monthly Content Retainer', '/monthly-content-retainer'], ['Growth Partner', '/contact'], ['Cost Calculator', '/video-production-cost-calculator']]],
-  ['Locations', [['Squamish &amp; the Sea to Sky', '/squamish-videographer'], ['Vancouver', '/squamish-videographer'], ['Muskoka', '/muskoka-toronto-videographer'], ['Toronto', '/muskoka-toronto-videographer']]],
+  ['Locations', [['Squamish &amp; the Sea to Sky', '/squamish-videographer'], ['Vancouver', '/squamish-videographer'], ['Muskoka', '/muskoka-toronto-videographer'], ['Toronto', '/muskoka-toronto-videographer'], ['Northern BC', '/northern-bc-video-production']]],
   ['Clients', [['Reviews', 'https://share.google/Eaw3GzggvqPVFXB1r'], ['Client Portal', 'https://portal.coastlinefilms.ca/login'], ['Book a discovery call', '/contact']]],
 ]
 
