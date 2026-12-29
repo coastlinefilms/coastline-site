@@ -1,5 +1,5 @@
 import templates from '@/content/templates.json'
-import { isForecast, type Post, type Project } from '@/lib/types'
+import { isCultureSeries, isForecast, type Post, type Project } from '@/lib/types'
 import { renderCoverflow } from './coverflow'
 import { reelFilters, reelGrid, reelSchema, reelStrip } from './reel'
 
@@ -84,8 +84,8 @@ export function fillLists(html: string, data: { projects: Project[]; posts: Post
           })
           .join('')
       case 'journalFeatured': {
-        // The Forecast is never the featured post, even if someone ticks the box
-        const sorted = sortPosts(data.posts).filter((p) => !isForecast(p))
+        // The Forecast, The Lineup and Field Study are never the featured post, even if someone ticks the box
+        const sorted = sortPosts(data.posts).filter((p) => !isForecast(p) && !isCultureSeries(p))
         const f = sorted.find((p) => p.journal_featured) ?? sorted[0]
         return f ? postItem(tpl.journalFeatured, f) : ''
       }
