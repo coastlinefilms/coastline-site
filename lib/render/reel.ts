@@ -1,4 +1,4 @@
-import { isForecast, type Post } from '@/lib/types'
+import { isBrief, isCultureSeries, isForecast, type Post } from '@/lib/types'
 import { formatDate } from './util'
 
 /**
@@ -22,11 +22,16 @@ function img(p: Post, sizes: string, eager = false) {
 
 const minutes = (p: Post) => (p.reading_time_minutes ? `${p.reading_time_minutes} min` : '')
 
-/** Strip: the featured post first, then the newest stories that aren't buyer guides, six frames at most. */
+/**
+ * Strip: the featured post first, then the crew's newest stories, six frames at most.
+ * The Brief and The Forecast never take a frame. The Lineup and Field Study only fill frames the stories leave empty.
+ */
 export function reelStrip(sorted: Post[]) {
-  const featured = sorted.find((p) => p.journal_featured && !isForecast(p))
-  const stories = sorted.filter((p) => p !== featured && slugify(p.category) !== 'buyer-guide' && !isForecast(p))
-  const pick = [...(featured ? [featured] : []), ...stories].slice(0, 6)
+  const featured = sorted.find((p) => p.journal_featured && !isForecast(p) && !isCultureSeries(p))
+  const rest = sorted.filter((p) => p !== featured && !isBrief(p) && !isForecast(p))
+  const stories = rest.filter((p) => !isCultureSeries(p))
+  const series = rest.filter((p) => isCultureSeries(p))
+  const pick = [...(featured ? [featured] : []), ...stories, ...series].slice(0, 6)
   return pick
     .map(
       (p, i) =>
@@ -42,7 +47,7 @@ export function reelFilters(sorted: Post[]) {
     const slug = slugify(p.category)
     if (slug && !cats.some((c) => c.slug === slug)) cats.push({ slug, label: p.category as string })
   }
-  const order = ['buyer-guide', 'project-breakdown', 'behind-the-scenes']
+  const order = ['the-brief', 'buyer-guide', 'project-breakdown', 'behind-the-scenes', 'the-lineup', 'field-study']
   cats.sort((a, b) => (order.indexOf(a.slug) + 1 || 99) - (order.indexOf(b.slug) + 1 || 99))
   const label = (c: { slug: string; label: string }) => (c.slug === 'buyer-guide' ? 'Buyer Guides' : c.label)
   return [

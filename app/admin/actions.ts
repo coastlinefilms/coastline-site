@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
+import { submitSitemap } from '@/lib/gsc'
 import { pingIndexNow } from '@/lib/indexnow'
 import { purgeSite } from '@/lib/purge'
 import { requireEditor, slugify } from '@/lib/admin'
@@ -59,7 +60,8 @@ async function save(table: 'site_blog_posts' | 'site_projects', id: string | nul
   if (before?.status === 'published' && (row.status !== 'published' || before.slug !== data.slug)) changed.push(base + before.slug)
   if (changed.length) {
     changed.push(...(table === 'site_projects' ? ['/work', '/'] : ['/blog']))
-    after(() => pingIndexNow(changed))
+    // IndexNow for Bing and the tools built on it; a sitemap resubmit for Google, which has no per-URL API for ordinary pages
+    after(() => Promise.all([pingIndexNow(changed), submitSitemap()]))
   }
   return { ok: true, id: data.id, slug: data.slug }
 }

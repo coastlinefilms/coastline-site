@@ -74,8 +74,33 @@ export type Post = {
  * "You may also like" on other posts (Dec 2026).
  */
 export const FORECAST_CATEGORY = 'The Forecast'
-export const isForecast = (p: { category: string | null }) =>
-  (p.category ?? '').trim().toLowerCase() === FORECAST_CATEGORY.toLowerCase()
+const cat = (p: { category: string | null }) => (p.category ?? '').trim().toLowerCase()
+export const isForecast = (p: { category: string | null }) => cat(p) === FORECAST_CATEGORY.toLowerCase()
 
-export const BLOG_CATEGORIES = ['Project Breakdown', 'Buyer Guide', 'Behind the Scenes', FORECAST_CATEGORY] as const
+/**
+ * The other agent-written Field Notes series (Dec 2026):
+ *   The Brief    free-value guides for business owners. "Buyer Guide" is the same series under its old name.
+ *   The Lineup   the month in action sports.
+ *   Field Study  one outdoor brand campaign, taken apart.
+ * The Lineup and Field Study sort by date like any post, but are never the featured post, and only
+ * fill strip frames the crew's own stories leave empty.
+ */
+export const BRIEF_CATEGORY = 'The Brief'
+export const LINEUP_CATEGORY = 'The Lineup'
+export const FIELD_STUDY_CATEGORY = 'Field Study'
+export const isBrief = (p: { category: string | null }) => cat(p) === 'the brief' || cat(p) === 'buyer guide'
+export const isCultureSeries = (p: { category: string | null }) =>
+  cat(p) === LINEUP_CATEGORY.toLowerCase() || cat(p) === FIELD_STUDY_CATEGORY.toLowerCase()
+/** Any post the Field Notes agent may write: The Forecast, The Brief, The Lineup, Field Study. */
+export const isAgentSeries = (p: { category: string | null }) => isForecast(p) || isBrief(p) || isCultureSeries(p)
+
+export const BLOG_CATEGORIES = [
+  'Project Breakdown',
+  BRIEF_CATEGORY,
+  'Buyer Guide',
+  'Behind the Scenes',
+  LINEUP_CATEGORY,
+  FIELD_STUDY_CATEGORY,
+  FORECAST_CATEGORY,
+] as const
 export const PROJECT_TYPES = ['Commercial', 'Social Campaign', 'Brand Documentary', 'Tourism & Hospitality'] as const

@@ -4,24 +4,29 @@ import { fetchRemoteImage, inspectImage, toWebJpeg } from '@/lib/forecast-image'
 import { pingIndexNow } from '@/lib/indexnow'
 import { purgeSite } from '@/lib/purge'
 import { publicClient } from '@/lib/supabase/public'
-import { isForecast } from '@/lib/types'
+import { submitSitemap, inspectUrl } from '@/lib/gsc'
+import { isAgentSeries, isCultureSeries, isForecast } from '@/lib/types'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 /**
- * The Forecast agent endpoint (Dec 2026).
- * The monthly Forecast agent writes its post row straight to Supabase (site_blog_posts, category "The Forecast"),
- * then calls this route for what only the site can do:
+ * The Field Notes agent endpoint (Dec 2026). It began as The Forecast's endpoint and keeps that path.
+ * The agent writes its post row straight to Supabase (site_blog_posts, in one of the agent series categories:
+ * The Forecast, The Brief, The Lineup, Field Study), then calls this route for what only the site can do:
  *   - "preview" (JSON { source_url }): fetches an image it found and returns its size plus a small preview to look at
  *   - "image" (JSON { slug, kind, source_url }): fetches that image, re-encodes it and stores it in Vercel Blob
- *   - "image" (multipart: slug, kind, file): stores an image the agent made, such as the header graphic
- *   - "sync" (JSON { slug }): after a publish or unpublish, purges the CDN and pings IndexNow, like a save in /admin
+ *   - "image" (multipart: slug, kind, file): stores an image the agent made, such as a header graphic
+ *   - "sync" (JSON { slug }): after a publish or unpublish, purges the CDN, pings IndexNow and resubmits the
+ *     sitemap to Google Search Console, like a save in /admin
+ *   - "inspect" (JSON { slug }): asks Search Console whether Google has crawled and indexed the post
  * Auth: "Authorization: Bearer <FORECAST_AGENT_TOKEN>". With no token set the route is switched off (503).
- * Only Forecast slugs are accepted. It never writes post rows and never touches any other post.
+ * It never writes post rows. "sync" and "inspect" refuse a live post that is not in an agent series.
  */
 
-const SLUG = /^the-forecast-[a-z0-9-]{3,80}$/
+const SLUG = /^[a-z0-9][a-z0-9-]{2,100}$/
+const FORECAST_SLUG = /^the-forecast-/
+const SLUG_HELP = 'slug must be a post slug: lowercase letters, numbers and hyphens.'
 const KINDS = new Set(['hero', 'share', 'section-1', 'section-2'])
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 const UPLOAD_TYPES: Record<string, { ext: string; magic: (b: Uint8Array) => boolean }> = {
@@ -44,7 +49,8 @@ function auth(req: Request): 'ok' | 'off' | 'denied' {
 }
 
 const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status })
-const blobPath = (slug: string, kind: string, ext: string) => `site/forecast/${slug}-${kind}.${ext}`
+const blobPath = (slug: string, kind: string, ext: string) =>
+  `site/${FORECAST_SLUG.test(slug) ? 'forecast' : 'field-notes'}/${slug}-${kind}.${ext}`
 
 export async function POST(req: Request) {
   const a = auth(req)
@@ -66,7 +72,8 @@ export async function POST(req: Request) {
   if (b.action === 'sync') return sync(b)
   if (b.action === 'preview') return preview(b)
   if (b.action === 'image') return fromUrl(b)
-  return fail(400, 'action must be "sync", "preview" or "image".')
+  if (b.action === 'inspect') return inspect(b)
+  return fail(400, 'action must be "sync", "preview", "image" or "inspect".')
 }
 
 /** Look at an image before choosing it. Body: { action: "preview", source_url }. */
@@ -86,7 +93,7 @@ async function fromUrl(b: Record<string, unknown>) {
   const slug = typeof b.slug === 'string' ? b.slug : ''
   const kind = typeof b.kind === 'string' ? b.kind : ''
   const src = typeof b.source_url === 'string' ? b.source_url : ''
-  if (!SLUG.test(slug)) return fail(400, 'slug must look like the-forecast-<month>-<year>.')
+  if (!SLUG.test(slug)) return fail(400, SLUG_HELP)
   if (!KINDS.has(kind)) return fail(400, 'kind must be hero, share, section-1 or section-2.')
   if (!src) return fail(400, 'Add source_url.')
   let web: Awaited<ReturnType<typeof toWebJpeg>>
@@ -118,7 +125,7 @@ async function upload(req: Request) {
   const kind = String(form.get('kind') ?? '')
   const file = form.get('file')
   if (form.get('action') !== 'image') return fail(400, 'action must be "image".')
-  if (!SLUG.test(slug)) return fail(400, 'slug must look like the-forecast-<month>-<year>.')
+  if (!SLUG.test(slug)) return fail(400, SLUG_HELP)
   if (!KINDS.has(kind)) return fail(400, 'kind must be hero, share, section-1 or section-2.')
   if (!(file instanceof File)) return fail(400, 'Attach the image as "file".')
   if (file.size > MAX_UPLOAD_BYTES) return fail(413, 'Images must be under 8 MB.')
@@ -143,7 +150,7 @@ async function upload(req: Request) {
 /** After a publish or unpublish: purge the CDN, and ping IndexNow if the post is live. Body: { action: "sync", slug, was_live? }. */
 async function sync(b: Record<string, unknown>) {
   const slug = typeof b.slug === 'string' ? b.slug : ''
-  if (!SLUG.test(slug)) return fail(400, 'slug must look like the-forecast-<month>-<year>.')
+  if (!SLUG.test(slug)) return fail(400, SLUG_HELP)
 
   // The public view only returns published rows, so this also tells us whether the post is live
   const { data: post, error } = await publicClient()
@@ -152,7 +159,7 @@ async function sync(b: Record<string, unknown>) {
     .eq('slug', slug)
     .maybeSingle()
   if (error) return fail(502, `Could not read the post: ${error.message}`)
-  if (post && !isForecast(post)) return fail(409, 'That post is not in The Forecast category.')
+  if (post && !isAgentSeries(post)) return fail(409, 'That post is not in an agent series category.')
 
   await purgeSite()
 
@@ -163,7 +170,22 @@ async function sync(b: Record<string, unknown>) {
     return Response.json({ ok: true, live: false, purged: true, indexnow })
   }
 
-  const indexnow = await pingIndexNow([`/blog/${slug}`, '/blog'])
-  const warnings = post.journal_featured ? ['journal_featured is true on this post. Forecast posts are never featured; set it to false.'] : []
-  return Response.json({ ok: true, live: true, purged: true, indexnow, warnings })
+  const [indexnow, google] = await Promise.all([pingIndexNow([`/blog/${slug}`, '/blog']), submitSitemap()])
+  const warnings: string[] = []
+  if (post.journal_featured && (isForecast(post) || isCultureSeries(post)))
+    warnings.push('journal_featured is true on this post. Posts in this series are never featured; set it to false.')
+  if (!google.ok) warnings.push(`Google Search Console did not take the sitemap: ${google.error ?? google.status}`)
+  return Response.json({ ok: true, live: true, purged: true, indexnow, google, warnings })
+}
+
+/** Has Google crawled and indexed this post? Body: { action: "inspect", slug }. */
+async function inspect(b: Record<string, unknown>) {
+  const slug = typeof b.slug === 'string' ? b.slug : ''
+  if (!SLUG.test(slug)) return fail(400, SLUG_HELP)
+  const { data: post, error } = await publicClient().from('site_blog_posts_public').select('slug, category').eq('slug', slug).maybeSingle()
+  if (error) return fail(502, `Could not read the post: ${error.message}`)
+  if (!post) return fail(404, 'That post is not published.')
+  if (!isAgentSeries(post)) return fail(409, 'That post is not in an agent series category.')
+  const google = await inspectUrl(`/blog/${slug}`)
+  return Response.json({ ok: google.ok, slug, google })
 }
